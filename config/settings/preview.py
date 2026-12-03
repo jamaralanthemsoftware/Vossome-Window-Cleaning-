@@ -22,3 +22,11 @@ CSRF_COOKIE_SECURE = env_bool("PREVIEW_SECURE_COOKIES", True)  # noqa: F405
 SECURE_HSTS_SECONDS = 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+for _host in ("vossomewindowcleaning.com", "www.vossomewindowcleaning.com"):
+    if _host not in ALLOWED_HOSTS:  # noqa: F405
+        ALLOWED_HOSTS.append(_host)  # noqa: F405
+
+for _origin in ("https://vossomewindowcleaning.com", "https://www.vossomewindowcleaning.com"):
+    if _origin not in CSRF_TRUSTED_ORIGINS:  # noqa: F405
+        CSRF_TRUSTED_ORIGINS.append(_origin)  # noqa: F405

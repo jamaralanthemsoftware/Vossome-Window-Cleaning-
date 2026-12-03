@@ -22,6 +22,14 @@ if os.getenv("REQUIRE_POSTGRES", "true").lower() in {"1", "true", "yes", "on"}:
 if ALLOWED_HOSTS == ["*"] or not ALLOWED_HOSTS:  # noqa: F405
     raise ImproperlyConfigured("Set explicit production ALLOWED_HOSTS.")
 
+for _host in ("vossomewindowcleaning.com", "www.vossomewindowcleaning.com"):
+    if _host not in ALLOWED_HOSTS:  # noqa: F405
+        ALLOWED_HOSTS.append(_host)  # noqa: F405
+
+for _origin in ("https://vossomewindowcleaning.com", "https://www.vossomewindowcleaning.com"):
+    if _origin not in CSRF_TRUSTED_ORIGINS:  # noqa: F405
+        CSRF_TRUSTED_ORIGINS.append(_origin)  # noqa: F405
+
 if ADMIN_URL == "admin/":  # noqa: F405
     raise ImproperlyConfigured("Set a unique ADMIN_URL for production.")
 
