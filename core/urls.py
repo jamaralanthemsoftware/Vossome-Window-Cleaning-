@@ -6,6 +6,7 @@ from .views import (
     PageDetailView,
     ServiceDetailView,
     about,
+    blog_featured_image,
     blog_list,
     contact,
     faq,
@@ -27,6 +28,11 @@ urlpatterns = [
     path("faq/", faq, name="faq"),
     path("services/", services, name="services"),
     path("blog/", blog_list, name="blog"),
+    path(
+        "blog/<slug:slug>/featured-image/",
+        blog_featured_image,
+        name="blog-featured-image",
+    ),
     path("blog/<slug:slug>/", BlogPostDetailView.as_view(), name="blog-detail"),
     path(
         "commercial-window-cleaning/",

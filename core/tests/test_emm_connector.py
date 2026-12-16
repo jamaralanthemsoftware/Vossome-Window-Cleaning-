@@ -7,8 +7,13 @@ from unittest.mock import patch
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from anthem_seo.emm import decode_pairing_code, resolve_emm_config, sign_site_request
-from core.models import BlogPost, BlogTopic
+from anthem_seo.emm import (
+    decode_pairing_code,
+    execute_command,
+    resolve_emm_config,
+    sign_site_request,
+)
+from core.models import BlogPost, BlogPostImage, BlogTopic, EmmConnectorConfig
 
 
 def _make_pairing_code(site_id="django-site-999", token="secret-token-123"):
@@ -130,7 +135,123 @@ class EmmConnectorTests(TestCase):
         self.assertTrue(post.is_published)
         self.assertEqual(post.meta_title, "Estate Planning Basics | Firm")
         self.assertTrue(bool(post.featured_image))
+        self.assertTrue(bool(post.featured_image_hash))
+        self.assertTrue(BlogPostImage.objects.filter(post=post).exists())
         self.assertTrue(BlogTopic.objects.filter(name="Estate Law").exists())
+
+        with override_settings(DEBUG=False, USE_SPACES=False):
+            img_resp = self.client.get(f"/blog/{post.slug}/featured-image/")
+            self.assertEqual(img_resp.status_code, 200)
+            self.assertEqual(img_resp.content, b"fake-png-bytes")
+            self.assertEqual(img_resp["X-Content-Type-Options"], "nosniff")
+            etag = img_resp["ETag"]
+            not_mod = self.client.get(
+                f"/blog/{post.slug}/featured-image/",
+                HTTP_IF_NONE_MATCH=etag,
+            )
+            self.assertEqual(not_mod.status_code, 304)
+            detail_resp = self.client.get(f"/blog/{post.slug}/")
+            self.assertContains(
+                detail_resp,
+                f"/blog/{post.slug}/featured-image/?v={post.featured_image_hash[:12]}",
+            )
+
+    def test_slashless_publish_and_db_backed_auto_registration(self):
+        code = _make_pairing_code(site_id="django-site-396", token="pair-tok")
+        with override_settings(
+            DEBUG=False,
+            EMM_PAIRING_CODE=code,
+            EMM_SITE_ID="",
+            EMM_CLIENT_SECRET="",
+            ANTHEM_SEO_DISCOVERY_TOKEN="",
+            EMM_AUTO_REGISTER=True,
+        ), patch(
+            "anthem_seo.emm.urllib.request.urlopen",
+        ) as mock_urlopen, patch(
+            "anthem_seo.emm_views.poll_once",
+            return_value={"ok": True, "commands_processed": 0},
+        ) as mock_poll:
+            mock_urlopen.return_value.__enter__.return_value.read.return_value = (
+                json.dumps({"client_secret": "persisted-db-secret"}).encode("utf-8")
+            )
+            wake_get = self.client.get("/emm/wake/")
+            self.assertEqual(wake_get.status_code, 200)
+            self.assertTrue(wake_get.json()["configured"])
+            mock_poll.assert_called_once()
+
+        stored_cfg = EmmConnectorConfig.objects.get(site_id="django-site-396")
+        self.assertEqual(stored_cfg.client_secret, "persisted-db-secret")
+
+        # Even if env vars are empty after container restart or admin-only pairing,
+        # the DB-persisted client_secret authenticates slashless POST /emm/api/v1/publish.
+        payload = {
+            "title": "Streak-Free Spring Windows",
+            "slug": "streak-free-spring-windows",
+            "content": "<p>Clean glass tips.</p>",
+            "status": "publish",
+        }
+        raw_body = json.dumps(payload).encode("utf-8")
+        stamp = str(int(time.time()))
+        sig = sign_site_request(
+            "django-site-396",
+            "persisted-db-secret",
+            stamp,
+            raw_body,
+        )
+        with override_settings(
+            DEBUG=False,
+            EMM_PAIRING_CODE="",
+            EMM_SITE_ID="",
+            EMM_CLIENT_SECRET="",
+            ANTHEM_SEO_DISCOVERY_TOKEN="",
+        ):
+            pub_resp = self.client.post(
+                "/emm/api/v1/publish",
+                data=raw_body,
+                content_type="application/json",
+                HTTP_X_EMM_SITE="django-site-396",
+                HTTP_X_EMM_TIMESTAMP=stamp,
+                HTTP_X_EMM_SIGNATURE=sig,
+            )
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertEqual(pub_resp.json()["status"], "success")
+        self.assertTrue(
+            BlogPost.objects.filter(slug="streak-free-spring-windows", is_published=True).exists()
+        )
+
+    def test_unconfigured_connector_returns_401_json_not_503(self):
+        with override_settings(
+            EMM_PAIRING_CODE="",
+            EMM_SITE_ID="",
+            EMM_CLIENT_SECRET="",
+            ANTHEM_SEO_DISCOVERY_TOKEN="",
+        ):
+            resp = self.client.post(
+                "/emm/api/v1/publish/",
+                data=b"{}",
+                content_type="application/json",
+            )
+            self.assertEqual(resp.status_code, 401)
+            self.assertIn("not configured", resp.json()["error"])
+
+    def test_poll_command_can_also_publish_blog_post(self):
+        res = execute_command(
+            {
+                "command_id": "cmd-pub-1",
+                "type": "publish_post",
+                "payload": {
+                    "title": "Poll Queued Gutter Guide",
+                    "slug": "poll-queued-gutter-guide",
+                    "body_html": "<p>Keep downspouts clear.</p>",
+                    "status": "publish",
+                    "topics": ["Gutter Cleaning"],
+                },
+            }
+        )
+        self.assertEqual(res["status"], "applied")
+        self.assertTrue(
+            BlogPost.objects.filter(slug="poll-queued-gutter-guide", is_published=True).exists()
+        )
 
     def test_emm_connect_management_command(self):
         from anthem_seo.contract import bundle_root

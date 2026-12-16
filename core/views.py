@@ -8,7 +8,13 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseNotModified,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import reverse
@@ -18,7 +24,16 @@ from django.views.generic import DetailView
 
 from .anthem import deliver_lead_to_anthem
 from .forms import LeadForm
-from .models import BlogPost, ContactSubmissionThrottle, FAQ, Page, Service, Lead, LeadPhoto
+from .models import (
+    BlogPost,
+    BlogPostImage,
+    ContactSubmissionThrottle,
+    FAQ,
+    Page,
+    Service,
+    Lead,
+    LeadPhoto,
+)
 from .pricing import estimate_lines
 from .recaptcha import get_contact_recaptcha_config, verify_contact_recaptcha
 
@@ -211,6 +226,32 @@ def blog_list(request):
         "blog_list.html",
         {"posts": BlogPost.objects.filter(is_published=True)},
     )
+
+
+@require_GET
+def blog_featured_image(request, slug):
+    stored = (
+        BlogPostImage.objects.select_related("post")
+        .filter(post__slug=slug, post__is_published=True)
+        .first()
+    )
+    if stored is None:
+        raise Http404("Featured image not found.")
+    etag = f'"{stored.sha256}"' if stored.sha256 else ""
+    if etag and request.headers.get("If-None-Match") == etag:
+        resp = HttpResponseNotModified()
+        resp["ETag"] = etag
+        resp["Cache-Control"] = "public, max-age=86400"
+        return resp
+    resp = HttpResponse(
+        bytes(stored.data),
+        content_type=stored.content_type or "image/png",
+    )
+    if etag:
+        resp["ETag"] = etag
+    resp["Cache-Control"] = "public, max-age=86400"
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 
 class BlogPostDetailView(DetailView):

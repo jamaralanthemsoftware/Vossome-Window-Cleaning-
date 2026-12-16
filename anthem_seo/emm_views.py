@@ -30,7 +30,24 @@ def _no_store(response: JsonResponse) -> JsonResponse:
 def emm_wake(request):
     """Handle Anthem CRM wake pings and trigger an immediate signed connector poll."""
     if request.method == "GET":
-        cfg = resolve_emm_config()
+        cfg = resolve_emm_config(auto_register=True)
+        if cfg.get("just_registered") and cfg["site_id"] and cfg["secret"]:
+            try:
+                initial = poll_once(
+                    site_id=cfg["site_id"],
+                    endpoint=cfg["endpoint"],
+                    secret=cfg["secret"],
+                    site_url=cfg["home_url"],
+                )
+                if int(initial.get("commands_processed") or 0) > 0:
+                    poll_once(
+                        site_id=cfg["site_id"],
+                        endpoint=cfg["endpoint"],
+                        secret=cfg["secret"],
+                        site_url=cfg["home_url"],
+                    )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Initial EMM poll after auto-registration failed: %s", exc)
         return _no_store(
             JsonResponse(
                 {
@@ -46,6 +63,7 @@ def emm_wake(request):
     try:
         cfg = verify_inbound_site_request(request)
     except EmmSignatureError as exc:
+        logger.warning("EMM wake rejected (%s): %s", exc.status_code, exc)
         return _no_store(JsonResponse({"ok": False, "error": str(exc)}, status=exc.status_code))
 
     try:
@@ -99,6 +117,7 @@ def emm_publish(request):
     try:
         verify_inbound_site_request(request)
     except EmmSignatureError as exc:
+        logger.warning("EMM publish rejected (%s): %s", exc.status_code, exc)
         return _no_store(JsonResponse({"status": "error", "error": str(exc)}, status=exc.status_code))
 
     try:

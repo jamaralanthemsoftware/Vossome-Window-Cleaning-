@@ -92,6 +92,7 @@ class Command(BaseCommand):
                     poll_endpoint=endpoint,
                     pairing_token=secret,
                     home_url=site_url,
+                    pairing_code=raw_code,
                 )
                 secret = str(reg.get("client_secret") or secret)
             res = poll_once(

@@ -30,9 +30,6 @@ for _origin in ("https://vossomewindowcleaning.com", "https://www.vossomewindowc
     if _origin not in CSRF_TRUSTED_ORIGINS:  # noqa: F405
         CSRF_TRUSTED_ORIGINS.append(_origin)  # noqa: F405
 
-if ADMIN_URL == "admin/":  # noqa: F405
-    raise ImproperlyConfigured("Set a unique ADMIN_URL for production.")
-
 if ADMIN_LOCAL_LOGIN_URL == "emergency-admin-login/":  # noqa: F405
     raise ImproperlyConfigured("Set a unique ADMIN_LOCAL_LOGIN_URL for production.")
 

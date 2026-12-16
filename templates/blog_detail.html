@@ -9,8 +9,8 @@
 {% block twitter_title %}{{ object.resolved_open_graph_title }}{% endblock %}
 {% block twitter_description %}{{ object.resolved_open_graph_description }}{% endblock %}
 {% block open_graph_image %}
-  {% if object.featured_image %}
-    <meta property="og:image" content="{{ object.featured_image.url|absolute_url:request }}">
+  {% if object.resolved_featured_image_url %}
+    <meta property="og:image" content="{{ object.resolved_featured_image_url|absolute_url:request }}">
     <meta property="og:image:alt" content="{{ object.resolved_open_graph_title }}">
   {% elif object.open_graph_image %}
     <meta property="og:image" content="{{ object.open_graph_image.url|absolute_url:request }}">
@@ -25,8 +25,8 @@
 {% block content %}
 <div itemscope itemtype="https://schema.org/BlogPosting">
   <section class="blog-hero blog-hero--{{ object.slug }}">
-    {% if object.featured_image %}
-      <img class="blog-hero-bg" src="{{ object.featured_image.url }}" alt="{{ object.hero_image_alt }}" itemprop="image">
+    {% if object.resolved_featured_image_url %}
+      <img class="blog-hero-bg" src="{{ object.resolved_featured_image_url }}" alt="{{ object.hero_image_alt }}" itemprop="image">
     {% elif object.open_graph_image %}
       <img class="blog-hero-bg" src="{{ object.open_graph_image.url }}" alt="{{ object.hero_image_alt }}" itemprop="image">
     {% else %}
@@ -105,8 +105,8 @@
           <article class="blog-card">
             <a class="blog-card__link" href="{{ related.get_absolute_url }}">
               <div class="blog-card__media">
-                {% if related.featured_image %}
-                  <img class="blog-card__image" src="{{ related.featured_image.url }}" alt="{{ related.hero_image_alt }}" loading="lazy">
+                {% if related.resolved_featured_image_url %}
+                  <img class="blog-card__image" src="{{ related.resolved_featured_image_url }}" alt="{{ related.hero_image_alt }}" loading="lazy">
                 {% elif related.open_graph_image %}
                   <img class="blog-card__image" src="{{ related.open_graph_image.url }}" alt="{{ related.hero_image_alt }}" loading="lazy">
                 {% else %}

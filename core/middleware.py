@@ -21,6 +21,9 @@ class CanonicalDomainRedirectMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        path = getattr(request, "path", "/") or "/"
+        if path.startswith(("/emm/", "/api/seo/")):
+            return self.get_response(request)
         host = (
             (getattr(request, "META", {}) or {}).get("HTTP_HOST", "")
             .split(":", 1)[0]
@@ -31,11 +34,14 @@ class CanonicalDomainRedirectMiddleware:
             full_path = (
                 request.get_full_path()
                 if hasattr(request, "get_full_path")
-                else getattr(request, "path", "/")
+                else path
             )
-            return HttpResponsePermanentRedirect(
+            response = HttpResponsePermanentRedirect(
                 f"https://vossomewindowcleaning.com{full_path}"
             )
+            if getattr(request, "method", "GET") not in {"GET", "HEAD"}:
+                response.status_code = 308
+            return response
         return self.get_response(request)
 
 

@@ -61,7 +61,7 @@ def _auth_error():
         return _no_store(
             JsonResponse(
                 {"detail": "SEO discovery token is not configured."},
-                status=503,
+                status=401,
             )
         )
     return _no_store(

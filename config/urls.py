@@ -6,7 +6,11 @@ from django.urls import include, path
 
 from anthem_seo.admin import status as anthem_seo_status
 from anthem_seo.emm_views import emm_publish, emm_wake
-from core.admin_auth import admin_sso_login, emergency_admin_login
+from core.admin_auth import (
+    admin_sso_login,
+    emergency_admin_login,
+    legacy_admin_root_redirect,
+)
 from core.sitemaps import BlogSitemap, CommercialSitemap, PageSitemap, ServiceSitemap
 
 sitemaps = {
@@ -20,7 +24,15 @@ urlpatterns = [
     path("emm/wake/", emm_wake, name="emm-wake"),
     path("emm/wake", emm_wake),
     path("emm/api/v1/publish/", emm_publish, name="emm-publish"),
+    path("emm/api/v1/publish", emm_publish),
     path("api/seo/", include("anthem_seo.urls")),
+    path("admin/jamarallogin/", emergency_admin_login, name="jamaral-admin-login"),
+    path("admin/jamarallogin", emergency_admin_login),
+    *(
+        [path("admin/", legacy_admin_root_redirect)]
+        if settings.ADMIN_URL != "admin/"
+        else []
+    ),
     path(
         f"{settings.ADMIN_URL}anthem-seo/status/",
         anthem_seo_status,

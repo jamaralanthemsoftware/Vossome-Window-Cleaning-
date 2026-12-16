@@ -1,8 +1,10 @@
+import os
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from allauth.core.exceptions import ImmediateHttpResponse
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -36,6 +38,46 @@ class AdminAuthenticationTests(TestCase):
         response = self.client.get(reverse("emergency-admin-login"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Log in")
+
+    @override_settings(ENABLE_GOOGLE_ADMIN_SSO=True)
+    def test_jamarallogin_route_renders_local_form_and_google_button(self):
+        response = self.client.get("/admin/jamarallogin/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Log in")
+        self.assertContains(response, "Sign in with Google")
+
+        login_post = self.client.post(
+            "/admin/jamarallogin/",
+            data={
+                "username": "approved-admin",
+                "password": "a-long-development-password",
+            },
+        )
+        self.assertEqual(login_post.status_code, 302)
+        self.assertEqual(login_post.url, reverse("admin:index"))
+
+    def test_bootstrap_runtime_upserts_superuser_without_duplicate_email(self):
+        user_model = get_user_model()
+        with patch.dict(
+            os.environ,
+            {
+                "DJANGO_SUPERUSER_USERNAME": "approved@example.com",
+                "DJANGO_SUPERUSER_EMAIL": "approved@example.com",
+                "DJANGO_SUPERUSER_PASSWORD": "TestPass9!",
+            },
+            clear=False,
+        ):
+            call_command("bootstrap_runtime")
+
+        self.assertEqual(
+            user_model.objects.filter(email__iexact="approved@example.com").count(),
+            1,
+        )
+        updated = user_model.objects.get(email__iexact="approved@example.com")
+        self.assertEqual(updated.username, "approved@example.com")
+        self.assertTrue(updated.is_superuser)
+        self.assertTrue(updated.is_staff)
+        self.assertTrue(updated.check_password("TestPass9!"))
 
     def test_short_local_password_is_rejected_by_validator(self):
         from django.contrib.auth.password_validation import validate_password

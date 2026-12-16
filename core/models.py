@@ -139,6 +139,24 @@ class AnthemIntegration(TimeStampedModel):
         return "Anthem CRM integration"
 
 
+class EmmConnectorConfig(TimeStampedModel):
+    site_id = models.CharField(max_length=120, unique=True)
+    endpoint = models.URLField(max_length=500, blank=True)
+    home_url = models.URLField(max_length=500, blank=True)
+    pairing_code = models.TextField(blank=True)
+    client_secret = models.CharField(max_length=500, blank=True)
+    revision = models.CharField(max_length=120, default="0", blank=True)
+    last_result = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        verbose_name = "Anthem EMM connector"
+        verbose_name_plural = "Anthem EMM connectors"
+
+    def __str__(self):
+        return f"EMM connector ({self.site_id})"
+
+
 class RecaptchaIntegration(TimeStampedModel):
     singleton_key = models.CharField(
         max_length=20,
@@ -380,6 +398,7 @@ class BlogPost(PublishableModel):
     original_published_at = models.DateTimeField(null=True, blank=True)
     original_modified_at = models.DateTimeField(null=True, blank=True)
     featured_image = models.FileField(upload_to="blog-posts/%Y/%m/", blank=True)
+    featured_image_hash = models.CharField(max_length=64, blank=True, editable=False)
     primary_keyword = models.CharField(max_length=120, blank=True)
     secondary_keywords = models.CharField(max_length=300, blank=True)
     topics = models.ManyToManyField(
@@ -453,6 +472,25 @@ class BlogPost(PublishableModel):
         return self._resolve_hero_image()[1]
 
     @property
+    def resolved_featured_image_url(self):
+        from django.conf import settings as dj_settings
+
+        if getattr(dj_settings, "USE_SPACES", False) and self.featured_image:
+            try:
+                return self.featured_image.url
+            except Exception:
+                pass
+        if self.featured_image_hash:
+            base = reverse("blog-featured-image", kwargs={"slug": self.slug})
+            return f"{base}?v={self.featured_image_hash[:12]}"
+        if self.featured_image:
+            try:
+                return self.featured_image.url
+            except Exception:
+                return ""
+        return ""
+
+    @property
     def publication_date(self):
         return self.published_at or self.original_published_at or self.created_at
 
@@ -469,6 +507,25 @@ class BlogPost(PublishableModel):
 
     def get_absolute_url(self):
         return reverse("blog-detail", kwargs={"slug": self.slug})
+
+
+class BlogPostImage(TimeStampedModel):
+    post = models.OneToOneField(
+        BlogPost,
+        on_delete=models.CASCADE,
+        related_name="stored_image",
+    )
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=80, default="image/png")
+    filename = models.CharField(max_length=255, blank=True)
+    sha256 = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        verbose_name = "blog post image"
+        verbose_name_plural = "blog post images"
+
+    def __str__(self):
+        return f"Featured image for {self.post.slug}"
 
 
 class FAQ(TimeStampedModel):

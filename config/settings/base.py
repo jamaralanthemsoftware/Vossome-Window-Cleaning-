@@ -26,7 +26,7 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
 ADMIN_URL = env_path("ADMIN_URL", "admin")
-ADMIN_LOCAL_LOGIN_URL = env_path("ADMIN_LOCAL_LOGIN_URL", "emergency-admin-login")
+ADMIN_LOCAL_LOGIN_URL = env_path("ADMIN_LOCAL_LOGIN_URL", "admin/jamarallogin")
 ENABLE_GOOGLE_ADMIN_SSO = env_bool("ENABLE_GOOGLE_ADMIN_SSO", False)
 ADMIN_GOOGLE_ALLOWED_EMAILS = {
     email.casefold() for email in env_list("ADMIN_GOOGLE_ALLOWED_EMAILS")
@@ -192,7 +192,8 @@ STORAGES = {
     },
 }
 
-if env_bool("USE_SPACES"):
+USE_SPACES = env_bool("USE_SPACES")
+if USE_SPACES:
     STORAGES["default"] = {"BACKEND": "storages.backends.s3.S3Storage"}
     AWS_ACCESS_KEY_ID = os.environ["AWS_ACCESS_KEY_ID"]
     AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"]
@@ -258,6 +259,7 @@ EMM_SITE_ID = os.getenv("EMM_SITE_ID", "").strip()
 EMM_CONNECTOR_ENDPOINT = os.getenv("EMM_CONNECTOR_ENDPOINT", "").strip()
 EMM_CLIENT_SECRET = os.getenv("EMM_CLIENT_SECRET", "").strip()
 ANTHEM_SEO_DISCOVERY_TOKEN = os.getenv("ANTHEM_SEO_DISCOVERY_TOKEN", "").strip()
+EMM_AUTO_REGISTER = env_bool("EMM_AUTO_REGISTER", True)
 
 LOGGING = {
     "version": 1,
@@ -275,6 +277,11 @@ LOGGING = {
         }
     },
     "loggers": {
+        "anthem_seo": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
         "security.authentication": {
             "handlers": ["console"],
             "level": "INFO",

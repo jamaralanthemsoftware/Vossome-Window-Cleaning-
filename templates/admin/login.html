@@ -1,0 +1,12 @@
+{% extends "admin/login.html" %}
+
+{% block content %}
+  {% if google_admin_sso_enabled %}
+    <div style="margin-bottom: 1.25rem; text-align: center;">
+      <a class="button" href="{% url 'admin-sso-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="display: inline-block; padding: 10px 16px; text-decoration: none;">
+        Sign in with Google
+      </a>
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

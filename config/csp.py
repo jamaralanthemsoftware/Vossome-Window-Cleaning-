@@ -22,7 +22,11 @@ CONTENT_SECURITY_POLICY = "; ".join(
             "https://www.google.com/recaptcha/ "
             "https://recaptcha.google.com/recaptcha/"
         ),
-        "img-src 'self' data:",
+        (
+            "img-src 'self' data: "
+            "https://live.anthemcrm.com "
+            "https://*.digitaloceanspaces.com"
+        ),
         "font-src 'self' https://fonts.gstatic.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "manifest-src 'self'",

@@ -110,8 +110,8 @@ def _record_from_service(service: Service) -> SeoRecord:
 def _record_from_blog_post(post: BlogPost) -> SeoRecord:
     og_img = ""
     try:
-        if getattr(post, "featured_image", None):
-            og_img = post.featured_image.url
+        if getattr(post, "resolved_featured_image_url", ""):
+            og_img = post.resolved_featured_image_url
         elif getattr(post, "open_graph_image", None):
             og_img = post.open_graph_image.url
         elif getattr(post, "hero_image_static", None):
