@@ -26,10 +26,10 @@ def _no_store(response: JsonResponse) -> JsonResponse:
 
 
 @csrf_exempt
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def emm_wake(request):
     """Handle Anthem CRM wake pings and trigger an immediate signed connector poll."""
-    if request.method == "GET":
+    if request.method in {"GET", "HEAD"}:
         cfg = resolve_emm_config(auto_register=True)
         if cfg.get("just_registered") and cfg["site_id"] and cfg["secret"]:
             try:

@@ -19,7 +19,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_safe
 from django.views.generic import DetailView
 
 from .anthem import deliver_lead_to_anthem
@@ -176,12 +176,12 @@ def lead_photo(request, pk):
     return response
 
 
-@require_GET
+@require_safe
 def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
-@require_GET
+@require_safe
 def robots_txt(request):
     lines = ["User-agent: *", "Allow: /", "Sitemap: /sitemap.xml"]
     return HttpResponse("\n".join(lines), content_type="text/plain")
@@ -228,7 +228,7 @@ def blog_list(request):
     )
 
 
-@require_GET
+@require_safe
 def blog_featured_image(request, slug):
     stored = (
         BlogPostImage.objects.select_related("post")
