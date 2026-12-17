@@ -6,7 +6,11 @@ from .base import *  # noqa: F403
 from config.csp import CONTENT_SECURITY_POLICY
 
 DEBUG = False
-ENABLE_RECAPTCHA = env_bool("ENABLE_RECAPTCHA", True)  # noqa: F405
+ENABLE_RECAPTCHA = env_bool(  # noqa: F405
+    "ENABLE_RECAPTCHA",
+    bool(RECAPTCHA_SECRET_KEY),  # noqa: F405
+)
+REQUIRE_EMAIL_DELIVERY = env_bool("REQUIRE_EMAIL_DELIVERY", False)  # noqa: F405
 TRUST_PROXY_CLIENT_IP_HEADER = env_bool(  # noqa: F405
     "TRUST_PROXY_CLIENT_IP_HEADER",
     True,
@@ -59,7 +63,7 @@ if ENABLE_GOOGLE_SERVICES_INTEGRATION:  # noqa: F405
             "Google services integration requires GOOGLE_INTEGRATION_ALLOWED_EMAILS."
         )
 
-if LEAD_NOTIFICATION_EMAIL and not POSTMARK_SERVER_TOKEN:  # noqa: F405
+if REQUIRE_EMAIL_DELIVERY and LEAD_NOTIFICATION_EMAIL and not POSTMARK_SERVER_TOKEN:  # noqa: F405
     raise ImproperlyConfigured(
         "Lead email notifications require POSTMARK_SERVER_TOKEN."
     )
